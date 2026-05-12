@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stanley Cup Label Maker Pro</title>
+    <!-- Fabric.js library for Canvas manipulation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --success: #10b981;
+            --success-hover: #059669;
+            --dark: #1f2937;
+            --bg: #f9fafb;
+            --text: #1f2937;
+            --border: #e5e7eb;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        h1 {
+            margin-top: 0;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #6b7280;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .panel {
+            background: #fff;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            align-items: end;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .input-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4b5563;
+        }
+
+        .input-group input {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .toolbar-divider {
+            width: 1px;
+            height: 30px;
+            background: var(--border);
+            margin: 0 5px;
+        }
+
+        button, .btn {
+            padding: 8px 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+            display: inline-block;
+            text-align: center;
+        }
+
+        button:hover, .btn:hover {
+            background: var(--primary-hover);
+        }
+
+        button.danger { background: var(--danger); }
+        button.danger:hover { background: var(--danger-hover); }
+
+        button.success { background: var(--success); }
+        button.success:hover { background: var(--success-hover); }
+
+        button.dark { background: var(--dark); }
+        button.dark:hover { background: #111827; }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .canvas-container-wrapper {
+            width: 100%;
+            background-color: #fff;
+            background-image:
+              linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+              linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+              linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+              linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+        }
+
+        #error-banner {
+            display: none;
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border: 1px solid #f87171;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="error-banner">
+        ⚠️ Error: Could not load the canvas rendering library. If you are viewing this in a sandboxed preview, please download this HTML file and open it in a standard web browser.
+    </div>
+
+    <h1>Stanley Cup Label Maker</h1>
+    <div class="subtitle">Design custom transparent labels. Move elements around freely, set your dimensions, and save your work!</div>
+
+    <!-- Settings Panel -->
+    <div class="panel settings-grid">
+        <div class="input-group">
+            <label for="projectName">Project / Label Name</label>
+            <input type="text" id="projectName" value="my-stanley-label">
+        </div>
+        <div class="input-group">
+            <label for="canvasW">Canvas Width (cm)</label>
+            <input type="number" id="canvasW" value="25" step="0.5">
+        </div>
+        <div class="input-group">
+            <label for="canvasH">Canvas Height (cm)</label>
+            <input type="number" id="canvasH" value="13" step="0.5">
+        </div>
+        <div class="input-group">
+            <label for="excW">Unused Area Width (cm)</label>
+            <input type="number" id="excW" value="8" step="0.5">
+        </div>
+        <div class="input-group">
+            <label for="excH">Unused Area Height (cm)</label>
+            <input type="number" id="excH" value="6.5" step="0.5">
+        </div>
+        <div class="input-group">
+            <button id="applyDimensionsBtn" class="dark">📏 Apply Dimensions</button>
+        </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="panel toolbar">
+        <label class="btn">
+            📁 Add Image
+            <input type="file" id="imageUpload" accept="image/png, image/jpeg, image/jpg, image/svg+xml">
+        </label>
+        <button id="deleteBtn">🗑️ Delete Selected</button>
+        <button id="bringForwardBtn">⬆️ Forward</button>
+        <button id="sendBackwardBtn">⬇️ Backward</button>
+        <button id="clearBtn" class="danger">🧹 Clear All</button>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- Project Saving & Loading -->
+        <button id="saveProjectBtn" class="dark">💾 Save Project (.json)</button>
+        <label class="btn dark">
+            📂 Load Project
+            <input type="file" id="projectUpload" accept=".json">
+        </label>
+
+        <div style="flex-grow: 1;"></div>
+
+        <button id="downloadBtn" class="success">⬇️ Download Transparent PNG</button>
+    </div>
+
+    <!-- Canvas -->
+    <div class="canvas-container-wrapper" id="wrapper">
+        <canvas id="labelCanvas"></canvas>
+    </div>
+</div>
+
+<script>
+    window.addEventListener('load', () => {
+        if (typeof fabric === 'undefined') {
+            document.getElementById('error-banner').style.display = 'block';
+            return;
+        }
+
+        // Initialize Canvas
+        const canvas = new fabric.Canvas('labelCanvas', {
+            preserveObjectStacking: true
+        });
+
+        const wrapper = document.getElementById('wrapper');
+
+        // 1 cm = 40 pixels
+        const PIXELS_PER_CM = 40;
+
+        let exclusionGroup = null;
+        let currentScale = 1;
+
+        // Initialize everything
+        initCanvas();
+
+        function initCanvas() {
+            applyDimensions(true);
+            window.addEventListener('resize', resizeCanvas);
+        }
+
+        function getBaseDimensions() {
+            const w = parseFloat(document.getElementById('canvasW').value) || 25;
+            const h = parseFloat(document.getElementById('canvasH').value) || 13;
+            return { width: w * PIXELS_PER_CM, height: h * PIXELS_PER_CM };
+        }
+
+        function applyDimensions(createExclusion = false) {
+            const dim = getBaseDimensions();
+            canvas.setWidth(dim.width);
+            canvas.setHeight(dim.height);
+
+            if (createExclusion) {
+                createExclusionZone();
+            }
+
+            resizeCanvas();
+        }
+
+        // Make canvas responsive to window size while keeping high resolution
+        function resizeCanvas() {
+            const dim = getBaseDimensions();
+            const wrapperWidth = wrapper.clientWidth;
+
+            // If canvas is wider than wrapper, scale it down visually
+            if (dim.width > wrapperWidth) {
+                currentScale = wrapperWidth / dim.width;
+            } else {
+                currentScale = 1; // Don't scale up if screen is large enough
+            }
+
+            canvas.setDimensions({
+                width: dim.width * currentScale,
+                height: dim.height * currentScale
+            });
+            canvas.setZoom(currentScale);
+        }
+
+        // Create the draggable exclusion zone (Unused Area)
+        function createExclusionZone() {
+            if (exclusionGroup) {
+                canvas.remove(exclusionGroup);
+            }
+
+            const excW = parseFloat(document.getElementById('excW').value) || 8;
+            const excH = parseFloat(document.getElementById('excH').value) || 6.5;
+            const dim = getBaseDimensions();
+
+            const rect = new fabric.Rect({
+                width: excW * PIXELS_PER_CM,
+                height: excH * PIXELS_PER_CM,
+                fill: 'rgba(239, 68, 68, 0.25)',
+                stroke: 'rgba(239, 68, 68, 0.8)',
+                strokeWidth: 2,
+                originX: 'center',
+                originY: 'center'
+            });
+
+            const text = new fabric.Text('Unused Area\n(Drag Me)', {
+                fontSize: 16,
+                fill: 'rgba(239, 68, 68, 0.9)',
+                originX: 'center',
+                originY: 'center',
+                textAlign: 'center',
+                fontWeight: 'bold'
+            });
+
+            exclusionGroup = new fabric.Group([rect, text], {
+                left: dim.width - (excW * PIXELS_PER_CM),
+                top: 0,
+                hasControls: false, // User can drag it, but cannot resize it directly
+                borderColor: 'red',
+                cornerColor: 'red',
+                id: 'exclusion' // Custom ID to identify it
+            });
+
+            canvas.add(exclusionGroup);
+            exclusionGroup.bringToFront();
+        }
+
+        // Apply Dimensions Button
+        document.getElementById('applyDimensionsBtn').addEventListener('click', () => {
+            applyDimensions(true);
+        });
+
+        // 1. Image Upload
+        document.getElementById('imageUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(f) {
+                const data = f.target.result;
+                fabric.Image.fromURL(data, function(img) {
+                    const dim = getBaseDimensions();
+                    if (img.width > dim.width / 2) {
+                        img.scaleToWidth(dim.width / 2);
+                    }
+                    img.set({
+                        left: (dim.width / 2) - (img.getScaledWidth() / 2),
+                        top: (dim.height / 2) - (img.getScaledHeight() / 2),
+                        cornerColor: '#4f46e5',
+                        borderColor: '#4f46e5',
+                        transparentCorners: false
+                    });
+                    canvas.add(img);
+                    canvas.setActiveObject(img);
+                });
+            };
+            reader.readAsDataURL(file);
+            this.value = '';
+        });
+
+        // 2. Delete Selected Object
+        function deleteSelected() {
+            const activeObjects = canvas.getActiveObjects();
+            if (activeObjects.length) {
+                activeObjects.forEach(function(object) {
+                    if (object.id !== 'exclusion') { // Protect exclusion zone from deletion
+                        canvas.remove(object);
+                    } else {
+                        alert("The 'Unused Area' guide cannot be deleted. You can drag it out of the way or ignore it, as it won't appear in the final download.");
+                    }
+                });
+                canvas.discardActiveObject();
+                canvas.renderAll();
+            }
+        }
+        document.getElementById('deleteBtn').addEventListener('click', deleteSelected);
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Delete' || e.key === 'Backspace') {
+                if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+                e.preventDefault();
+                deleteSelected();
+            }
+        });
+
+        // 3. Layering
+        document.getElementById('bringForwardBtn').addEventListener('click', () => {
+            const obj = canvas.getActiveObject();
+            if (obj) canvas.bringForward(obj);
+        });
+        document.getElementById('sendBackwardBtn').addEventListener('click', () => {
+            const obj = canvas.getActiveObject();
+            if (obj) canvas.sendBackwards(obj);
+        });
+
+        // 4. Clear Canvas
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            if(confirm('Are you sure you want to remove all images from the canvas?')) {
+                const objects = canvas.getObjects();
+                objects.forEach(obj => {
+                    if (obj.id !== 'exclusion') canvas.remove(obj);
+                });
+            }
+        });
+
+        // 5. Save Project (JSON)
+        document.getElementById('saveProjectBtn').addEventListener('click', () => {
+            const projectName = document.getElementById('projectName').value || 'label-project';
+
+            // Serialize canvas state, keeping our custom 'id' property
+            const json = JSON.stringify(canvas.toJSON(['id']));
+
+            // Combine with form dimensions so we can restore them later
+            const projectData = {
+                canvasW: document.getElementById('canvasW').value,
+                canvasH: document.getElementById('canvasH').value,
+                excW: document.getElementById('excW').value,
+                excH: document.getElementById('excH').value,
+                canvasJSON: json
+            };
+
+            const blob = new Blob([JSON.stringify(projectData)], { type: 'application/json' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${projectName}.json`;
+            link.click();
+        });
+
+        // 6. Load Project (JSON)
+        document.getElementById('projectUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(f) {
+                try {
+                    const data = JSON.parse(f.target.result);
+
+                    // Restore dimensions to inputs
+                    document.getElementById('canvasW').value = data.canvasW || 25;
+                    document.getElementById('canvasH').value = data.canvasH || 13;
+                    document.getElementById('excW').value = data.excW || 8;
+                    document.getElementById('excH').value = data.excH || 6.5;
+
+                    applyDimensions(false); // Resize canvas without creating a new exclusion zone
+
+                    // Load canvas objects
+                    canvas.loadFromJSON(data.canvasJSON, function() {
+                        // Re-bind exclusionGroup to the loaded object
+                        exclusionGroup = null;
+                        canvas.getObjects().forEach(obj => {
+                            if (obj.id === 'exclusion') {
+                                exclusionGroup = obj;
+                                obj.set({ hasControls: false }); // Ensure it stays un-resizable
+                            }
+                        });
+
+                        resizeCanvas();
+                        canvas.renderAll();
+                    });
+                } catch(err) {
+                    alert('Invalid project file.');
+                }
+            };
+            reader.readAsText(file);
+            this.value = '';
+        });
+
+        // 7. Download PNG
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            const projectName = document.getElementById('projectName').value || 'stanley-cup-label';
+
+            // Deselect and hide exclusion
+            canvas.discardActiveObject();
+            if (exclusionGroup) exclusionGroup.visible = false;
+
+            // Temporarily reset zoom to 1 to export at exact 1cm = 40px scale (regardless of screen size)
+            const dim = getBaseDimensions();
+            canvas.setDimensions({ width: dim.width, height: dim.height });
+            canvas.setZoom(1);
+
+            canvas.renderAll();
+
+            // Export PNG (multiplier 2 => 1cm = 80px for print-quality sharpness)
+            const dataURL = canvas.toDataURL({
+                format: 'png',
+                multiplier: 2
+            });
+
+            // Trigger download
+            const link = document.createElement('a');
+            link.download = `${projectName}.png`;
+            link.href = dataURL;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            // Restore canvas state
+            if (exclusionGroup) exclusionGroup.visible = true;
+            resizeCanvas(); // Restores zoom and display size
+        });
+    });
+</script>
+</body>
+</html>
